@@ -15,9 +15,12 @@
 <meta name="apple-mobile-web-app-title" content="ワードウルフ">
 <title>ワードウルフ</title>
 <meta name="claude:search" content="スマホ1台を回して遊ぶワードウルフ(ワード人狼)のパーティーゲーム。司会なしで、お題の配布、話し合いタイマー、秘密投票、人狼の逆転チャンス、スコア集計まで進行する。月夜をイメージした濃紺と月色の画面。Word Wolf party game, pass-and-play on one phone.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
 <style>
+/* フォントは同梱(オフライン用)。画面で使う文字だけに絞ってある。tools/subset-fonts.py で作り直す。 */
+@font-face{font-family:"Dela Gothic One";font-weight:400;font-display:swap;src:url(fonts/DelaGothicOne-Regular.woff2) format("woff2")}
+@font-face{font-family:"Zen Kaku Gothic New";font-weight:500;font-display:swap;src:url(fonts/ZenKakuGothicNew-Medium.woff2) format("woff2")}
+@font-face{font-family:"Zen Kaku Gothic New";font-weight:700;font-display:swap;src:url(fonts/ZenKakuGothicNew-Bold.woff2) format("woff2")}
+@font-face{font-family:"Zen Kaku Gothic New";font-weight:900;font-display:swap;src:url(fonts/ZenKakuGothicNew-Black.woff2) format("woff2")}
 /* 月夜の一世界(単一テーマ)。縦1カラム、下端に大きな主ボタン。 */
 :root{
   color-scheme: dark;
@@ -587,6 +590,10 @@ function boot(d){
   S.mute = !!S.mute;
   window.claude?.hot?.snapshot?.(()=>S);
   render();
+}
+/* オフライン対応(sw.js が一式を端末に保存する) */
+if("serviceWorker" in navigator && location.protocol==="https:"){
+  try{ navigator.serviceWorker.register("sw.js").catch(()=>{}); }catch(e){}
 }
 if(window.claude?.hot?.ready) window.claude.hot.ready(boot); else boot(window.claude?.hot?.data ?? null);
 </script>
