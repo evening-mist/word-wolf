@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#191541">
+<meta name="description" content="スマホ1台を回して、司会なしで遊べるワードウルフ">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ワードウルフ">
+<title>ワードウルフ</title>
+<meta name="claude:search" content="スマホ1台を回して遊ぶワードウルフ(ワード人狼)のパーティーゲーム。司会なしで、お題の配布、話し合いタイマー、秘密投票、人狼の逆転チャンス、スコア集計まで進行する。月夜をイメージした濃紺と月色の画面。Word Wolf party game, pass-and-play on one phone.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/* 月夜の一世界(単一テーマ)。縦1カラム、下端に大きな主ボタン。 */
+:root{
+  color-scheme: dark;
+  --night:#191541;      /* 背景の夜空 */
+  --night-2:#262060;    /* カード面 */
+  --night-3:#372f80;    /* 押せる面・枠 */
+  --moon:#ffe08a;       /* アクセント(月) */
+  --moon-deep:#c99a2e;
+  --ink:#f5f0ff;        /* 本文 */
+  --muted:#aba4dc;      /* 補助文 */
+  --wolf:#ff6278;       /* 人狼 */
+  --town:#78e3c6;       /* 市民 */
+  --f-display:"Dela Gothic One","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;
+  --f-body:"Zen Kaku Gothic New","Hiragino Kaku Gothic ProN","Yu Gothic","Meiryo",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{
+  background:
+    radial-gradient(circle at 88% -4%, rgba(255,224,138,.22) 0 90px, transparent 220px),
+    radial-gradient(circle at 12% 18%, #fff 0 1px, transparent 1.5px),
+    radial-gradient(circle at 70% 30%, #fff 0 1px, transparent 1.5px),
+    radial-gradient(circle at 35% 8%, #fff 0 1px, transparent 1.5px),
+    radial-gradient(circle at 55% 55%, rgba(255,255,255,.6) 0 1px, transparent 1.5px),
+    var(--night);
+  color:var(--ink);
+  font-family:var(--f-body);
+  font-weight:500;
+  font-size:16px;
+  line-height:1.6;
+  -webkit-text-size-adjust:100%;
+}
+#app{
+  height:100%;max-width:480px;margin:0 auto;
+  display:flex;flex-direction:column;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+.top{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:12px 16px 4px;min-height:48px;
+}
+.brand{font-family:var(--f-display);font-size:15px;color:var(--moon);letter-spacing:.04em}
+.step{font-size:13px;color:var(--muted);font-weight:700}
+.main{
+  flex:1;overflow-y:auto;padding:12px 16px 20px;
+  display:flex;flex-direction:column;gap:18px;
+}
+.main.center{justify-content:center;text-align:center;align-items:center}
+.foot{padding:12px 16px 20px;display:flex;flex-direction:column;gap:10px}
+
+h1{font-family:var(--f-display);font-weight:400;font-size:40px;line-height:1.15;margin:0;text-wrap:balance}
+h2{font-family:var(--f-display);font-weight:400;font-size:26px;line-height:1.3;margin:0;text-wrap:balance}
+h3{font-size:13px;font-weight:900;color:var(--muted);margin:0;letter-spacing:.08em}
+p{margin:0}
+.lead{color:var(--muted);font-weight:700}
+.note{color:var(--muted);font-size:14px}
+.moon{color:var(--moon)}
+.big-name{font-family:var(--f-display);font-size:44px;line-height:1.2;color:var(--moon);overflow-wrap:anywhere}
+
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--moon);outline-offset:2px}
+.btn{
+  display:block;width:100%;padding:16px 18px;border-radius:16px;
+  font-weight:900;font-size:18px;text-align:center;
+  background:var(--moon);color:#2a2100;box-shadow:0 5px 0 var(--moon-deep);
+  transition:transform .06s, box-shadow .06s;
+}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--moon-deep)}
+.btn[disabled]{opacity:.35;cursor:default}
+.btn.ghost{background:var(--night-2);color:var(--ink);box-shadow:inset 0 0 0 2px var(--night-3);font-size:16px;padding:13px 16px}
+.btn.ghost:active{transform:none;background:var(--night-3)}
+.btn.wolf{background:var(--wolf);color:#3a0010;box-shadow:0 5px 0 #b8344a}
+.btn.town{background:var(--town);color:#00382b;box-shadow:0 5px 0 #3fa58a}
+.row{display:flex;gap:10px}
+.row>*{flex:1;min-width:0}
+.link{color:var(--muted);font-size:14px;font-weight:700;text-decoration:underline;padding:8px}
+
+.group{display:flex;flex-direction:column;gap:10px}
+.players{display:flex;flex-direction:column;gap:8px}
+.player{display:flex;gap:8px;align-items:center}
+.player .num{width:26px;text-align:center;font-family:var(--f-display);color:var(--muted);font-variant-numeric:tabular-nums}
+.player input{
+  flex:1;min-width:0;font:inherit;font-weight:700;color:var(--ink);
+  background:var(--night-2);border:2px solid var(--night-3);border-radius:12px;padding:11px 12px;
+}
+.player input::placeholder{color:var(--muted);opacity:.7}
+.icon-btn{width:44px;height:44px;border-radius:12px;background:var(--night-2);color:var(--muted);font-size:20px;font-weight:900;flex:none}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.chip{
+  padding:9px 14px;border-radius:999px;font-weight:700;font-size:15px;
+  background:var(--night-2);box-shadow:inset 0 0 0 2px var(--night-3);color:var(--muted);
+}
+.chip[disabled]{cursor:default}
+.chip[aria-pressed="true"]{background:var(--moon);color:#2a2100;box-shadow:none}
+.chip .cnt{font-size:12px;opacity:.75;font-variant-numeric:tabular-nums;margin-left:2px}
+.stepper{display:flex;align-items:center;gap:12px}
+.stepper output{font-family:var(--f-display);font-size:24px;min-width:4.2em;text-align:center;font-variant-numeric:tabular-nums}
+details{background:var(--night-2);border-radius:14px;padding:12px 14px}
+summary{font-weight:900;cursor:pointer}
+details ol{margin:10px 0 0;padding-left:1.3em;color:var(--muted);font-size:14px;display:flex;flex-direction:column;gap:6px}
+
+.card{
+  width:100%;background:var(--night-2);border-radius:22px;padding:26px 18px;
+  box-shadow:inset 0 0 0 2px var(--night-3);
+  display:flex;flex-direction:column;gap:8px;align-items:center;text-align:center;
+}
+.word{font-family:var(--f-display);font-size:42px;line-height:1.25;color:var(--moon);overflow-wrap:anywhere}
+.timer{font-family:var(--f-display);font-size:88px;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.timer.low{color:var(--wolf)}
+.bar{width:100%;height:10px;border-radius:99px;background:var(--night-2);overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--moon);border-radius:99px;transition:width .3s linear}
+
+.choices{display:flex;flex-direction:column;gap:8px;width:100%}
+.choice{
+  width:100%;text-align:left;padding:14px 16px;border-radius:14px;font-weight:700;font-size:18px;
+  background:var(--night-2);box-shadow:inset 0 0 0 2px var(--night-3);overflow-wrap:anywhere;
+}
+.choice[aria-pressed="true"]{background:var(--night-3);box-shadow:inset 0 0 0 3px var(--moon);color:var(--moon)}
+.dots{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.dots i{width:10px;height:10px;border-radius:50%;background:var(--night-3)}
+.dots i.on{background:var(--moon)}
+
+.tally{display:flex;flex-direction:column;gap:10px;width:100%}
+.tally .t-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;text-align:left}
+.tally .t-name{font-weight:700;overflow-wrap:anywhere}
+.tally .t-n{font-family:var(--f-display);font-variant-numeric:tabular-nums}
+.tally .bar{grid-column:1/-1}
+.tally .top-row .t-name,.tally .top-row .t-n{color:var(--moon)}
+
+.list{display:flex;flex-direction:column;gap:6px;width:100%}
+.li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-radius:12px;background:var(--night-2);text-align:left}
+.li .nm{font-weight:700;overflow-wrap:anywhere;min-width:0}
+.li .sub{font-size:13px;color:var(--muted)}
+.badge{flex:none;font-size:13px;font-weight:900;padding:3px 10px;border-radius:99px}
+.badge.wolf{background:var(--wolf);color:#3a0010}
+.badge.town{background:rgba(120,227,198,.16);color:var(--town)}
+.score{font-family:var(--f-display);font-variant-numeric:tabular-nums;color:var(--moon);flex:none}
+.words{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}
+.words .card{padding:14px 10px;border-radius:16px}
+.words .word{font-size:24px}
+.words .w-wolf .word{color:var(--wolf)}
+.words .w-town .word{color:var(--town)}
+.win-wolf{color:var(--wolf)}
+.win-town{color:var(--town)}
+
+.overlay{position:fixed;inset:0;background:rgba(10,8,30,.8);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
+.overlay .card{max-width:420px;gap:14px;background:var(--night)}
+
+@media (max-height:620px){ .timer{font-size:64px} .big-name{font-size:34px} h1{font-size:32px} }
+@media (prefers-reduced-motion:reduce){ *{transition:none!important} }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+/* ---------- お題 ---------- */
+const WORDS = {
+  "食べ物": [
+    ["ラーメン","うどん"],["カレー","シチュー"],["寿司","刺身"],["コーヒー","紅茶"],
+    ["チョコレート","キャラメル"],["ハンバーガー","サンドイッチ"],["おにぎり","お弁当"],
+    ["ピザ","お好み焼き"],["焼肉","しゃぶしゃぶ"],["アイスクリーム","かき氷"],["りんご","なし"],
+    ["みかん","レモン"],["牛乳","豆乳"],["パン","ごはん"],["味噌汁","スープ"],["ケーキ","ドーナツ"],
+    ["ポテトチップス","ポップコーン"],["ビール","ハイボール"],["唐揚げ","とんかつ"],["餃子","シュウマイ"],
+    ["そば","そうめん"],["パスタ","焼きそば"],["オムライス","チャーハン"],["天ぷら","フライ"],["牛丼","カツ丼"],
+    ["おでん","鍋"],["プリン","ゼリー"],["クッキー","せんべい"],["いちご","さくらんぼ"],["スイカ","メロン"],
+    ["バナナ","パイナップル"],["納豆","豆腐"],["卵焼き","目玉焼き"],["ワイン","日本酒"],["コーラ","サイダー"],
+    ["たい焼き","どら焼き"],["ホットケーキ","ワッフル"],["ヨーグルト","チーズ"]
+  ],
+  "暮らし": [
+    ["電車","バス"],["自転車","バイク"],["スマホ","パソコン"],["メガネ","コンタクトレンズ"],
+    ["シャワー","お風呂"],["傘","レインコート"],["布団","ベッド"],["冷蔵庫","電子レンジ"],
+    ["掃除","洗濯"],["現金","クレジットカード"],["目覚まし時計","腕時計"],
+    ["エレベーター","エスカレーター"],["手紙","メール"],["コンビニ","スーパー"],
+    ["シャンプー","ボディソープ"],["夏休み","冬休み"],["犬","猫"],["引っ越し","模様替え"],
+    ["タクシー","レンタカー"],["飛行機","新幹線"],["テレビ","ラジオ"],["洗濯機","食洗機"],["エアコン","扇風機"],
+    ["こたつ","ストーブ"],["マンション","一戸建て"],["歯医者","美容院"],["図書館","本屋"],["銀行","郵便局"],
+    ["帽子","マフラー"],["スニーカー","サンダル"],["リュック","スーツケース"],["鉛筆","ボールペン"],["新聞","雑誌"],
+    ["朝ごはん","夜食"],["昼寝","二度寝"],["台風","大雪"]
+  ],
+  "遊び・イベント": [
+    ["映画館","カラオケ"],["遊園地","動物園"],["水族館","プラネタリウム"],["海","プール"],
+    ["キャンプ","バーベキュー"],["スキー","スケート"],["サッカー","バスケットボール"],
+    ["野球","ソフトボール"],["テニス","卓球"],["マンガ","アニメ"],["ゲームセンター","ボウリング"],
+    ["花火大会","夏祭り"],["温泉","サウナ"],["登山","ハイキング"],["ピアノ","ギター"],
+    ["将棋","オセロ"],["クリスマス","誕生日"],["初詣","お花見"],
+    ["カフェ","ファミレス"],["居酒屋","バー"],["旅行","ドライブ"],["釣り","潮干狩り"],["マラソン","水泳"],
+    ["柔道","相撲"],["ゴルフ","ビリヤード"],["映画","ドラマ"],["小説","絵本"],["写真","動画"],["ダンス","ヨガ"],
+    ["博物館","美術館"],["ライブ","フェス"],["お正月","お盆"],["バレンタイン","ホワイトデー"],["七夕","ひな祭り"],
+    ["肝試し","お化け屋敷"],["雪合戦","雪だるま"]
+  ],
+  "学校・仕事・恋愛": [
+    ["先生","コーチ"],["医者","看護師"],["警察官","消防士"],["修学旅行","遠足"],
+    ["運動会","文化祭"],["給食","学食"],["宿題","テスト"],["アルバイト","部活"],
+    ["初恋","片思い"],["結婚式","卒業式"],["親友","幼なじみ"],["告白","プロポーズ"],
+    ["社長","店長"],["面接","プレゼン"],["入学式","入社式"],
+    ["校長先生","担任の先生"],["入試","就活"],["体育","音楽"],["算数","理科"],["夏期講習","補習"],["遅刻","早退"],
+    ["残業","休日出勤"],["上司","先輩"],["会議","飲み会"],["出張","転勤"],["給料","ボーナス"],
+    ["同窓会","結婚式の二次会"],["失恋","ケンカ"],["遠距離恋愛","社内恋愛"],["記念日","初デート"],
+    ["パイロット","宇宙飛行士"],["アイドル","俳優"],["弁護士","裁判官"],["一人暮らし","実家暮らし"]
+  ]
+};
+const CATS = Object.keys(WORDS);
+const MIN_P = 3, MAX_P = 12;
+
+/* ---------- 状態 ---------- */
+let S;
+function fresh(){
+  let names = ["","","",""];
+  try{ const s = JSON.parse(localStorage.getItem("wordwolf-names")||"null"); if(Array.isArray(s)&&s.length>=MIN_P&&s.length<=MAX_P) names = s.map(String); }catch(e){}
+  let mute=false; try{ mute = localStorage.getItem("wordwolf-mute")==="1"; }catch(e){}
+  return { phase:"setup", players:names, scores:names.map(()=>0), wolves:1, minutes:3,
+           cats:Object.fromEntries(CATS.map(c=>[c,true])), used:[], R:null, quit:false, mute };
+}
+const app = document.getElementById("app");
+const esc = s => String(s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const nm = i => { const n=(S.players[i]||"").trim(); return n || "プレイヤー"+(i+1); };
+const maxWolves = () => S.players.length>=5 ? 2 : 1;
+const rnd = n => Math.floor(Math.random()*n);
+
+/* ---------- 音 ---------- */
+let ac=null;
+function armAudio(){ try{ ac = ac || new (window.AudioContext||window.webkitAudioContext)(); ac.resume(); }catch(e){} }
+function tone(f, at, dur, o={}){
+  const t0=ac.currentTime+at, osc=ac.createOscillator(), g=ac.createGain();
+  osc.type=o.type||"triangle"; osc.frequency.setValueAtTime(f,t0);
+  if(o.to) osc.frequency.exponentialRampToValueAtTime(o.to,t0+dur);
+  g.gain.setValueAtTime(.0001,t0);
+  g.gain.exponentialRampToValueAtTime(o.vol||.2,t0+.012);
+  g.gain.exponentialRampToValueAtTime(.0001,t0+dur);
+  osc.connect(g).connect(ac.destination); osc.start(t0); osc.stop(t0+dur+.05);
+}
+const SFX = {
+  tap(){ tone(520,0,.07,{vol:.12}); },
+  deal(){ [392,523,659].forEach((f,k)=>tone(f,k*.07,.12,{vol:.16})); },
+  reveal(){ tone(440,0,.35,{to:1320,type:"sine",vol:.18}); tone(1320,.3,.4,{type:"sine",vol:.14}); tone(1760,.36,.45,{type:"sine",vol:.08}); },
+  start(){ tone(523,0,.14); tone(659,.14,.14); tone(784,.28,.14); tone(1047,.42,.4); },
+  tick(){ tone(1000,0,.05,{type:"square",vol:.07}); },
+  vote(){ tone(220,0,.16,{to:110,vol:.28}); tone(660,.02,.06,{vol:.08}); },
+  tally(){ for(let k=0;k<12;k++) tone(150,k*.06,.05,{type:"square",vol:.05+k*.006}); tone(784,.78,.5,{vol:.22}); tone(1047,.78,.5,{vol:.14}); },
+  isWolf(){ tone(196,0,.5,{type:"sawtooth",vol:.14}); tone(185,.02,.5,{type:"sawtooth",vol:.14}); tone(330,.35,1.1,{to:880,type:"sine",vol:.2}); tone(880,1.3,.9,{to:520,type:"sine",vol:.16}); },
+  isTown(){ tone(659,0,.2,{type:"sine"}); tone(523,.2,.2,{type:"sine"}); tone(392,.4,.5,{type:"sine"}); },
+  winTown(){ [523,659,784,1047].forEach((f,k)=>tone(f,k*.12,.18)); [523,659,784,1047].forEach(f=>tone(f,.55,.9,{vol:.11})); },
+  winWolf(){ [440,523,659,880].forEach((f,k)=>tone(f,k*.13,.2,{type:"sawtooth",vol:.1})); [220,440,523,659].forEach(f=>tone(f,.6,1,{type:"sawtooth",vol:.07})); tone(400,.7,1,{to:900,type:"sine",vol:.14}); }
+};
+function sfx(n){ if(!ac || S.mute) return; try{ SFX[n](); }catch(e){} }
+function beep(){
+  try{ navigator.vibrate && navigator.vibrate([200,100,200,100,400]); }catch(e){}
+  if(!ac || S.mute) return;
+  try{
+    [0,.25,.5].forEach((t,k)=>{
+      const o=ac.createOscillator(), g=ac.createGain();
+      o.type="triangle"; o.frequency.value = k==2?880:660;
+      g.gain.setValueAtTime(.0001,ac.currentTime+t);
+      g.gain.exponentialRampToValueAtTime(.3,ac.currentTime+t+.02);
+      g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+t+(k==2?.6:.2));
+      o.connect(g).connect(ac.destination); o.start(ac.currentTime+t); o.stop(ac.currentTime+t+.7);
+    });
+  }catch(e){}
+}
+
+/* ---------- 進行 ---------- */
+function startRound(){
+  let pool=[];
+  CATS.forEach(c=>{ if(S.cats[c]) WORDS[c].forEach(p=>pool.push(p)); });
+  let free = pool.filter(p=>!S.used.includes(p.join('/')));
+  if(!free.length){ S.used = S.used.filter(u=>!pool.some(p=>p.join('/')===u)); free = pool; }
+  const pair = free[rnd(free.length)];
+  S.used.push(pair.join('/'));
+  const flip = Math.random()<.5;
+  const n = S.players.length;
+  const roles = Array(n).fill(false);
+  let w = Math.min(S.wolves, maxWolves());
+  while(w>0){ const i=rnd(n); if(!roles[i]){ roles[i]=true; w--; } }
+  S.R = { maj: pair[flip?1:0], min: pair[flip?0:1], roles, i:0, sub:"handoff",
+          first:rnd(n), t:null, v:null, exec:null, tied:null, counts:null, win:null, reason:"", peek:null };
+  S.phase="deal";
+}
+function startVote(cand, round){
+  S.R.v = { round, cand, i:0, sub:"handoff", sel:null, votes:[] };
+  S.phase="vote";
+}
+function tally(){
+  const v=S.R.v, counts={};
+  v.cand.forEach(c=>counts[c]=0);
+  v.votes.forEach(x=>counts[x]++);
+  const max = Math.max(...Object.values(counts));
+  const tied = v.cand.filter(c=>counts[c]===max);
+  S.R.counts=counts; S.R.tied=tied;
+  S.R.exec = tied.length===1 ? tied[0] : null;
+  S.phase="tally";
+}
+function finish(win, reason){
+  const R=S.R; R.win=win; R.reason=reason;
+  R.roles.forEach((isW,i)=>{ if((win==="wolf")===isW) S.scores[i]=(S.scores[i]||0)+1; });
+  S.phase="final";
+}
+function timeLeft(){ const t=S.R.t; return Math.max(0, t.run ? t.end-Date.now() : t.left); }
+const fmt = ms => { const s=Math.ceil(ms/1000); return Math.floor(s/60)+":"+String(s%60).padStart(2,"0"); };
+
+/* ---------- 操作 ---------- */
+const A = {
+  add(){ if(S.players.length<MAX_P){ S.players.push(""); S.scores.push(0); } },
+  del(d){ if(S.players.length>MIN_P){ S.players.splice(+d.i,1); S.scores.splice(+d.i,1); S.wolves=Math.min(S.wolves,maxWolves()); } },
+  wolves(d){ S.wolves=+d.n; },
+  min(d){ S.minutes=Math.min(10,Math.max(1,S.minutes+ +d.d)); },
+  cat(d){ const on=CATS.filter(c=>S.cats[c]); if(S.cats[d.c] && on.length===1) return; S.cats[d.c]=!S.cats[d.c]; },
+  resetScores(){ S.scores=S.players.map(()=>0); },
+  start(){ try{ localStorage.setItem("wordwolf-names", JSON.stringify(S.players)); }catch(e){} startRound(); },
+  show(){ S.R.sub="show"; },
+  hide(){ const R=S.R; R.i++; R.sub="handoff"; if(R.i>=S.players.length) S.phase="ready"; },
+  talk(){ armAudio(); const ms=S.minutes*60000; S.R.t={ total:ms, left:ms, end:Date.now()+ms, run:true, done:false }; S.phase="talk"; },
+  pause(){ const t=S.R.t; if(t.run){ t.left=timeLeft(); t.run=false; } else { armAudio(); t.end=Date.now()+t.left; t.run=true; } },
+  more(){ armAudio(); const t=S.R.t; const l=timeLeft()+60000; t.left=l; t.end=Date.now()+l; t.total=Math.max(t.total,l); t.done=false; t.run=true; },
+  peek(){ S.R.peek={ who:null }; },
+  peekWho(d){ S.R.peek.who=+d.i; },
+  peekEnd(){ S.R.peek=null; },
+  toVote(){ if(S.R.t){ S.R.t.left=timeLeft(); S.R.t.run=false; } S.R.peek=null; startVote(S.players.map((_,i)=>i),1); },
+  vShow(){ S.R.v.sub="pick"; S.R.v.sel=null; },
+  vSel(d){ S.R.v.sel=+d.i; },
+  vOk(){ const v=S.R.v; if(v.sel==null) return; v.votes.push(v.sel); v.sel=null; v.i++; v.sub="handoff"; if(v.i>=S.players.length) tally(); },
+  runoff(){ startVote(S.R.tied.slice(),2); },
+  escape(){ finish("wolf","決選投票でも票が割れ、人狼が逃げ切りました。"); },
+  reveal(){ S.phase="reveal"; },
+  afterReveal(){ const R=S.R; if(R.roles[R.exec]){ R.sub="guess"; S.phase="comeback"; } else finish("wolf", nm(R.exec)+"さんは市民でした。人狼は見つからずに逃げ切りました。"); },
+  answer(){ S.R.sub="answer"; },
+  hit(){ finish("wolf","人狼は見つかりましたが、市民のお題を言い当てて逆転しました。"); },
+  miss(){ finish("town","人狼を見つけ、お題も当てさせませんでした。"); },
+  again(){ startRound(); },
+  setup(){ S.R=null; S.phase="setup"; S.quit=false; },
+  mute(){ S.mute=!S.mute; try{ localStorage.setItem("wordwolf-mute", S.mute?"1":"0"); }catch(e){} },
+  quit(){ S.quit=true; },
+  stay(){ S.quit=false; }
+};
+app.addEventListener("click", e=>{
+  const el=e.target.closest("[data-a]"); if(!el||el.disabled) return;
+  const f=A[el.dataset.a]; if(!f) return;
+  armAudio();
+  const a=el.dataset.a, before=S.phase;
+  f(el.dataset); render();
+  let s="tap";
+  if(S.phase==="final" && before!=="final") s = S.R.win==="wolf" ? "winWolf" : "winTown";
+  else if(a==="start"||a==="again") s="deal";
+  else if(a==="show"||a==="peekWho"||a==="answer") s="reveal";
+  else if(a==="talk") s="start";
+  else if(a==="vOk") s = S.phase==="tally" ? "tally" : "vote";
+  else if(a==="reveal") s = S.R.roles[S.R.exec] ? "isWolf" : "isTown";
+  sfx(s);
+});
+app.addEventListener("input", e=>{
+  const m=/^name-(\d+)$/.exec(e.target.id||""); if(m) S.players[+m[1]]=e.target.value;
+});
+
+/* ---------- 画面 ---------- */
+function shell(step, main, foot, center){
+  const top = S.phase==="setup" ? "" :
+    `<div class="top"><span class="brand">ワードウルフ</span><span class="step">${step||""}</span><span><button class="link" data-a="mute" aria-pressed="${!S.mute}">${S.mute?"音なし":"音あり"}</button><button class="link" data-a="quit">やめる</button></span></div>`;
+  const quit = S.quit ? `<div class="overlay"><div class="card"><h2>ゲームを中断しますか?</h2><p class="note">このラウンドは無効になり、設定画面に戻ります。スコアは残ります。</p>
+    <div class="row" style="width:100%"><button class="btn ghost" data-a="stay">続ける</button><button class="btn wolf" data-a="setup">中断する</button></div></div></div>` : "";
+  return `${top}<div class="main${center?" center":""}">${main}</div>${foot?`<div class="foot">${foot}</div>`:""}${quit}`;
+}
+function dots(n,i){ return `<div class="dots" aria-hidden="true">${Array.from({length:n},(_,k)=>`<i class="${k<i?"on":""}"></i>`).join("")}</div>`; }
+
+const V = {
+  setup(){
+    const n=S.players.length, hasScore=S.scores.some(x=>x>0);
+    return shell("", `
+      <div class="group" style="gap:4px;padding-top:8px">
+        <h1>ワード<span class="moon">ウルフ</span></h1>
+        <p class="lead">スマホ1台を回すだけ。司会はいりません。</p>
+      </div>
+      <div class="group">
+        <h3>参加者(${n}人)</h3>
+        <div class="players">
+          ${S.players.map((p,i)=>`<div class="player"><span class="num">${i+1}</span>
+            <input id="name-${i}" type="text" maxlength="12" autocomplete="off" placeholder="プレイヤー${i+1}" aria-label="${i+1}人目の名前" value="${esc(p)}">
+            ${n>MIN_P?`<button class="icon-btn" data-a="del" data-i="${i}" aria-label="${i+1}人目を外す">×</button>`:""}</div>`).join("")}
+        </div>
+        ${n<MAX_P?`<button class="btn ghost" data-a="add">+ 参加者を追加</button>`:""}
+      </div>
+      <div class="group">
+        <h3>人狼(少数派)の人数</h3>
+        <div class="seg">
+          <button class="chip" data-a="wolves" data-n="1" aria-pressed="${S.wolves===1}">1人</button>
+          ${maxWolves()>=2?`<button class="chip" data-a="wolves" data-n="2" aria-pressed="${S.wolves===2}">2人</button>`:""}
+        </div>
+        ${maxWolves()<2?`<p class="note">5人以上で、人狼を2人にできます。</p>`:""}
+      </div>
+      <div class="group">
+        <h3>話し合いの時間</h3>
+        <div class="stepper">
+          <button class="icon-btn" data-a="min" data-d="-1" aria-label="1分減らす">−</button>
+          <output>${S.minutes}分</output>
+          <button class="icon-btn" data-a="min" data-d="1" aria-label="1分増やす">+</button>
+        </div>
+      </div>
+      <div class="group">
+        <h3>お題のジャンル(選択中 ${CATS.reduce((a,c)=>a+(S.cats[c]?WORDS[c].length:0),0)}組)</h3>
+        <div class="seg">${CATS.map(c=>`<button class="chip" data-a="cat" data-c="${c}" aria-pressed="${!!S.cats[c]}">${c} <span class="cnt">${WORDS[c].length}組</span></button>`).join("")}</div>
+      </div>
+      <div class="group">
+        <h3>効果音</h3>
+        <div class="seg">
+          <button class="chip" data-a="mute" aria-pressed="${!S.mute}" ${S.mute?"":"disabled"}>オン</button>
+          <button class="chip" data-a="mute" aria-pressed="${!!S.mute}" ${S.mute?"disabled":""}>オフ</button>
+        </div>
+      </div>
+      <details>
+        <summary>遊び方</summary>
+        <ol>
+          <li>スマホを順番に回し、ひとりずつ自分のお題をこっそり見ます。</li>
+          <li>ほとんどの人は同じお題(市民)ですが、少数だけ似た別のお題(人狼)です。自分がどちらかは分かりません。</li>
+          <li>お題そのものは言わずに、お題について話し合います。</li>
+          <li>時間になったら、スマホを回して人狼だと思う人に投票します。</li>
+          <li>最多票が人狼なら市民の勝ち。ただし人狼が市民のお題を言い当てたら逆転勝ち。最多票が市民なら人狼の勝ちです。</li>
+        </ol>
+      </details>
+      ${hasScore?`<button class="link" data-a="resetScores">スコアをリセット</button>`:""}
+    `, `<button class="btn" data-a="start">ゲームを始める</button>`);
+  },
+  deal(){
+    const R=S.R, n=S.players.length;
+    if(R.sub==="handoff") return shell(`お題配り ${R.i+1}/${n}`, `
+      ${dots(n,R.i)}
+      <p class="lead">スマホをこの人に渡してください</p>
+      <div class="big-name">${esc(nm(R.i))}<span style="font-size:.5em;color:var(--ink)"> さん</span></div>
+      <p class="note">ほかの人は画面を見ないでください。</p>
+    `, `<button class="btn" data-a="show">${esc(nm(R.i))}です。お題を見る</button>`, true);
+    return shell(`お題配り ${R.i+1}/${n}`, `
+      <p class="lead">${esc(nm(R.i))}さんのお題</p>
+      <div class="card"><div class="word">${esc(R.roles[R.i]?R.min:R.maj)}</div></div>
+      <p class="note">覚えたら画面を隠して${R.i+1<n?"、次の人に渡します":"ください"}。<br>自分が人狼かどうかは、まだ誰にも分かりません。</p>
+    `, `<button class="btn" data-a="hide">覚えた。画面を隠す</button>`, true);
+  },
+  ready(){
+    const R=S.R, w=R.roles.filter(Boolean).length;
+    return shell("準備完了", `
+      <h2>全員にお題を配りました</h2>
+      <p class="lead">この中の${w}人だけ、お題が違います。</p>
+      <div class="card">
+        <p class="note">最初に話す人</p>
+        <div class="word" style="font-size:32px">${esc(nm(R.first))}さん</div>
+      </div>
+      <p class="note">お題そのものは口にせず、特徴や思い出を話して<br>仲間はずれを探しましょう。スマホは真ん中に置いてください。</p>
+    `, `<button class="btn" data-a="talk">話し合いスタート(${S.minutes}分)</button>`, true);
+  },
+  talk(){
+    const R=S.R, t=R.t;
+    if(R.peek){
+      if(R.peek.who==null) return shell("お題の確認", `
+        <h2>お題を見直すのは誰?</h2>
+        <p class="note">選んだ人だけが画面を見てください。</p>
+        <div class="choices">${S.players.map((_,i)=>`<button class="choice" data-a="peekWho" data-i="${i}">${esc(nm(i))}</button>`).join("")}</div>
+      `, `<button class="btn ghost" data-a="peekEnd">戻る</button>`);
+      return shell("お題の確認", `
+        <p class="lead">${esc(nm(R.peek.who))}さんのお題</p>
+        <div class="card"><div class="word">${esc(R.roles[R.peek.who]?R.min:R.maj)}</div></div>
+      `, `<button class="btn" data-a="peekEnd">隠して話し合いに戻る</button>`, true);
+    }
+    const left=timeLeft();
+    return shell("話し合い", `
+      <p class="lead">${t.done?"時間です。投票に進みましょう":"お題について話し合ってください"}</p>
+      <div class="timer${left<=30000?" low":""}" id="timer" role="timer">${fmt(left)}</div>
+      <div class="bar"><i id="tbar" style="width:${(left/t.total*100).toFixed(1)}%"></i></div>
+      <div class="row" style="width:100%">
+        ${t.done?"":`<button class="btn ghost" data-a="pause">${t.run?"一時停止":"再開する"}</button>`}
+        <button class="btn ghost" data-a="more">+1分</button>
+      </div>
+      <button class="link" data-a="peek">自分のお題を忘れた人はこちら</button>
+    `, `<button class="btn" data-a="toVote">${t.done?"投票へ進む":"話し合いを終えて投票へ"}</button>`, true);
+  },
+  vote(){
+    const v=S.R.v, n=S.players.length, label=(v.round===2?"決選投票 ":"投票 ")+(v.i+1)+"/"+n;
+    if(v.sub==="handoff") return shell(label, `
+      ${dots(n,v.i)}
+      <p class="lead">スマホをこの人に渡してください</p>
+      <div class="big-name">${esc(nm(v.i))}<span style="font-size:.5em;color:var(--ink)"> さん</span></div>
+      <p class="note">投票はほかの人に見えないようにします。</p>
+    `, `<button class="btn" data-a="vShow">${esc(nm(v.i))}です。投票する</button>`, true);
+    const opts=v.cand.filter(c=>c!==v.i);
+    return shell(label, `
+      <h2>${esc(nm(v.i))}さん、<br>人狼だと思うのは?</h2>
+      ${v.round===2?`<p class="note">同票だった人の中から選びます。</p>`:""}
+      <div class="choices">${opts.map(c=>`<button class="choice" data-a="vSel" data-i="${c}" aria-pressed="${v.sel===c}">${esc(nm(c))}</button>`).join("")}</div>
+    `, `<button class="btn" data-a="vOk" ${v.sel==null?"disabled":""}>この人に投票する</button>`);
+  },
+  tally(){
+    const R=S.R, v=R.v, n=S.players.length;
+    const rows=v.cand.slice().sort((a,b)=>R.counts[b]-R.counts[a]).map(c=>`
+      <div class="t-row${R.tied.includes(c)?" top-row":""}"><span class="t-name">${esc(nm(c))}</span><span class="t-n">${R.counts[c]}票</span>
+      <div class="bar"><i style="width:${R.counts[c]/n*100}%"></i></div></div>`).join("");
+    let head, foot;
+    if(R.exec!=null){ head=`<h2>最多票は<br><span class="moon">${esc(nm(R.exec))}</span>さん</h2>`; foot=`<button class="btn" data-a="reveal">正体を明かす</button>`; }
+    else if(v.round===1){ head=`<h2>同票でした</h2><p class="lead">上位の${R.tied.length}人で決選投票をします。</p>`; foot=`<button class="btn" data-a="runoff">決選投票へ</button>`; }
+    else { head=`<h2>また同票でした</h2><p class="lead">人狼を決めきれませんでした。</p>`; foot=`<button class="btn" data-a="escape">結果を見る</button>`; }
+    return shell("投票結果", `${head}<div class="tally">${rows}</div>`, foot, true);
+  },
+  reveal(){
+    const R=S.R, isW=R.roles[R.exec];
+    return shell("正体", `
+      <p class="lead">${esc(nm(R.exec))}さんは…</p>
+      <h1 class="${isW?"win-wolf":"win-town"}">${isW?"人狼":"市民"}でした</h1>
+      <p class="note">${isW?"でも、まだ終わりではありません。<br>人狼には逆転のチャンスがあります。":"人狼はまだ、みんなの中にいます。"}</p>
+    `, `<button class="btn" data-a="afterReveal">${isW?"逆転チャンスへ":"結果を見る"}</button>`, true);
+  },
+  comeback(){
+    const R=S.R, wolves=R.roles.map((w,i)=>w?i:-1).filter(i=>i>=0).map(i=>esc(nm(i))+"さん").join("・");
+    if(R.sub==="guess") return shell("逆転チャンス", `
+      <h2>人狼の逆転チャンス</h2>
+      <div class="card"><p class="note">人狼</p><div class="word" style="font-size:30px">${wolves}</div></div>
+      <p class="lead">みんな(市民)のお題は何だったか、<br>声に出して答えてください。</p>
+      <p class="note">答えを言ってから、下のボタンで正解を表示します。</p>
+    `, `<button class="btn" data-a="answer">答えた。正解を表示する</button>`, true);
+    return shell("逆転チャンス", `
+      <p class="lead">市民のお題は</p>
+      <div class="card"><div class="word">${esc(R.maj)}</div></div>
+      <p class="lead">人狼の答えは合っていましたか?</p>
+    `, `<div class="row"><button class="btn wolf" data-a="hit">当たった</button><button class="btn town" data-a="miss">はずれた</button></div>`, true);
+  },
+  final(){
+    const R=S.R, wolf=R.win==="wolf";
+    const order=S.players.map((_,i)=>i).sort((a,b)=>S.scores[b]-S.scores[a]);
+    return shell("結果", `
+      <div class="group" style="gap:6px;text-align:center">
+        <h1 class="${wolf?"win-wolf":"win-town"}">${wolf?"人狼":"市民"}の勝ち</h1>
+        <p class="note">${esc(R.reason)}</p>
+      </div>
+      <div class="words">
+        <div class="card w-town"><p class="note">市民のお題</p><div class="word">${esc(R.maj)}</div></div>
+        <div class="card w-wolf"><p class="note">人狼のお題</p><div class="word">${esc(R.min)}</div></div>
+      </div>
+      <div class="group">
+        <h3>スコア(勝った人に1点)</h3>
+        <div class="list">${order.map(i=>`<div class="li"><span class="nm">${esc(nm(i))}</span>
+          <span style="display:flex;gap:10px;align-items:center"><span class="badge ${R.roles[i]?"wolf":"town"}">${R.roles[i]?"人狼":"市民"}</span><span class="score">${S.scores[i]}点</span></span></div>`).join("")}</div>
+      </div>
+    `, `<button class="btn" data-a="again">同じメンバーでもう一回</button><button class="btn ghost" data-a="setup">メンバーや設定を変える</button>`);
+  }
+};
+let lastPhase=null;
+function render(){
+  const keep = document.activeElement && /^name-/.test(document.activeElement.id) ? document.activeElement.id : null;
+  // 同じ画面の再描画ではスクロール位置を保つ(設定変更で先頭に戻らないように)
+  const old=app.querySelector(".main"), y = old && lastPhase===S.phase ? old.scrollTop : 0;
+  lastPhase=S.phase;
+  app.innerHTML = V[S.phase]();
+  const m=app.querySelector(".main"); if(m) m.scrollTop=y;
+  if(keep){ const el=document.getElementById(keep); if(el) el.focus(); }
+}
+
+/* ---------- タイマー ---------- */
+let lastTick=0;
+setInterval(()=>{
+  if(!S || S.phase!=="talk" || !S.R.t) return;
+  const t=S.R.t, left=timeLeft();
+  if(t.run && left<=0){ t.run=false; t.left=0; t.done=true; beep(); render(); return; }
+  const sec=Math.ceil(left/1000);
+  if(t.run && sec<=10 && sec!==lastTick){ lastTick=sec; sfx("tick"); }
+  const el=document.getElementById("timer"), b=document.getElementById("tbar");
+  if(el){ el.textContent=fmt(left); el.classList.toggle("low", left<=30000); }
+  if(b) b.style.width=(left/t.total*100).toFixed(1)+"%";
+}, 250);
+
+/* ---------- 起動(再読み込みでも続きから) ---------- */
+function boot(d){
+  S = (d && d.phase && V[d.phase] && Array.isArray(d.players)) ? d : fresh();
+  S.mute = !!S.mute;
+  window.claude?.hot?.snapshot?.(()=>S);
+  render();
+}
+if(window.claude?.hot?.ready) window.claude.hot.ready(boot); else boot(window.claude?.hot?.data ?? null);
+</script>
+</body>
+</html>
