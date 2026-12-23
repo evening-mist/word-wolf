@@ -1,6 +1,6 @@
 // オフライン対応。一式を端末に保存し、電波がなくても開けるようにする。
 // ファイルを更新したら VERSION を変える(古い保存分が入れ替わる)。
-const VERSION = "v1";
+const VERSION = "v2";
 const CACHE = "wordwolf-" + VERSION;
 const FILES = [
   "./", "index.html", "manifest.webmanifest",
